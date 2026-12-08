@@ -24,8 +24,8 @@ namespace SongCore
         internal static BeatmapLevelPack? WipLevelPack;
         internal static ConcurrentDictionary<string, SongData> CustomSongsData = new ConcurrentDictionary<string, SongData>();
 
-        public static ReadOnlyCollection<string> capabilities => _capabilities.AsReadOnly();
-        public static ReadOnlyCollection<BeatmapCharacteristicSO> customCharacteristics => _customCharacteristics.AsReadOnly();
+        public static ReadOnlyCollection<string> capabilities { get; } = _capabilities.AsReadOnly();
+        public static ReadOnlyCollection<BeatmapCharacteristicSO> customCharacteristics { get; } = _customCharacteristics.AsReadOnly();
 
         public static bool songWithHashPresent(string hash)
         {
@@ -68,8 +68,8 @@ namespace SongCore
             }
 
             var diffData = songData?._difficulties.FirstOrDefault(x =>
-                x._difficulty == beatmapKey.difficulty && (x._beatmapCharacteristicName == beatmapKey.beatmapCharacteristic.characteristicNameLocalizationKey ||
-                                                           x._beatmapCharacteristicName == beatmapKey.beatmapCharacteristic.serializedName));
+                x._difficulty == beatmapKey.difficulty && (x._beatmapCharacteristicName == beatmapKey.characteristic.NameLocalizationKey() ||
+                                                           x._beatmapCharacteristicName == beatmapKey.characteristic.SerializedName()));
 
             return diffData;
         }

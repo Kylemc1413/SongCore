@@ -22,7 +22,7 @@ namespace SongCore.Installers
         {
             Container.BindInstance(_config).AsSingle();
             Container.BindInterfacesTo<AllowNegativeNoteJumpSpeedHook>().AsSingle();
-            Container.BindInterfacesTo<CustomCharacteristicsHook>().AsSingle();
+            Container.BindInterfacesTo<CustomCharacteristicHooks>().AsSingle();
             Container.BindInterfacesAndSelfTo<EventProxyHooks>().AsSingle();
             Container.Bind<IRefreshable>().WithId(refreshableID).To<SongCoreRefreshable>().AsSingle();
             Container.Bind(typeof(IInitializable), typeof(IDisposable), typeof(SongCoreLoaderDidLoad)).To<SongCoreLoaderDidLoad>().AsSingle();
