@@ -236,7 +236,7 @@ namespace SongCore.UI
                     var environmentInfoName = songData._environmentNames.ElementAtOrDefault(diffData._environmentNameIdx.Value);
                     if (environmentInfoName != null)
                     {
-                        if (environmentInfoName != beatmapLevel.GetEnvironmentName(beatmapKey.Value.characteristic, beatmapKey.Value.difficulty))
+                        if (environmentInfoName != beatmapLevel.GetEnvironmentName((BeatmapKey)beatmapKey!))
                         {
                             environmentName = _environmentsListModel.GetEnvironmentInfoBySerializedNameSafe(environmentInfoName).environmentName;
                         }
@@ -280,9 +280,8 @@ namespace SongCore.UI
                 if (customListTableData.Data.Count > 0)
                 {
                     if (environmentName == null && beatmapLevel != null)
-                        environmentName = beatmapLevel.GetEnvironmentName(beatmapKey.Value.characteristic, beatmapKey.Value.difficulty);
+                        environmentName = beatmapLevel.GetEnvironmentName((BeatmapKey)beatmapKey!);
                     customListTableData.Data.Add(new CustomCellInfo("<size=75%>Environment Info", $"This Map uses the Environment: {environmentName}", EnvironmentIcon));
-
                 }
             }
 
