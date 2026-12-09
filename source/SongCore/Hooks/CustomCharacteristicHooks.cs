@@ -1,27 +1,30 @@
 ﻿using System;
 using MonoMod.RuntimeDetour;
 using UnityEngine;
-using Zenject;
 
 namespace SongCore.Hooks
 {
     // TODO: Remove missing characteristic. Might end up in wiped save data.
-    internal sealed class CustomCharacteristicHooks : IInitializable, IDisposable
+    /// <summary>
+    /// Adds support for custom characteristics to the game's <see cref="BeatmapCharacteristic"/> lookups.
+    /// Not bound with Zenject, since the player data is parsed before the app container is installed and would discard
+    /// the custom characteristic stats.
+    /// The instance must be kept alive for the whole session, since a collected <see cref="Hook"/> undoes itself.
+    /// </summary>
+    internal sealed class CustomCharacteristicHooks
     {
-        private Hook _getBeatmapCharacteristicBySerializedNameHook = null!;
-        private Hook _getBeatmapCharacteristicIconHook = null!;
-        private Hook _serializedNameHook = null!;
-        private Hook _beatmapCharacteristicFromSerializedNameHook = null!;
-        private Hook _compoundIdPartNameHook = null!;
-        private Hook _sortingOrderHook = null!;
-        private Hook _containsRotationEventsHook = null!;
-        private Hook _requires360MovementHook = null!;
-        private Hook _nameLocalizationKeyHook = null!;
-        private Hook _hintLocalizationKeyHook = null!;
+        private readonly Hook _getBeatmapCharacteristicBySerializedNameHook;
+        private readonly Hook _getBeatmapCharacteristicIconHook;
+        private readonly Hook _serializedNameHook;
+        private readonly Hook _beatmapCharacteristicFromSerializedNameHook;
+        private readonly Hook _compoundIdPartNameHook;
+        private readonly Hook _sortingOrderHook;
+        private readonly Hook _containsRotationEventsHook;
+        private readonly Hook _requires360MovementHook;
+        private readonly Hook _nameLocalizationKeyHook;
+        private readonly Hook _hintLocalizationKeyHook;
 
-        private delegate bool BeatmapCharacteristicFromSerializedNameDelegate(string name, out BeatmapCharacteristic characteristic);
-
-        public void Initialize()
+        public CustomCharacteristicHooks()
         {
             _getBeatmapCharacteristicBySerializedNameHook = new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicBySerializedName))!, GetCustomCharacteristic, true);
             _getBeatmapCharacteristicIconHook = new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicIcon))!, GetCustomCharacteristicIcon, true);
@@ -35,19 +38,7 @@ namespace SongCore.Hooks
             _hintLocalizationKeyHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.HintLocalizationKey))!, GetCustomCharacteristicHintLocalizationKey, true);
         }
 
-        public void Dispose()
-        {
-            _getBeatmapCharacteristicBySerializedNameHook.Dispose();
-            _getBeatmapCharacteristicIconHook.Dispose();
-            _serializedNameHook.Dispose();
-            _beatmapCharacteristicFromSerializedNameHook.Dispose();
-            _compoundIdPartNameHook.Dispose();
-            _sortingOrderHook.Dispose();
-            _containsRotationEventsHook.Dispose();
-            _requires360MovementHook.Dispose();
-            _nameLocalizationKeyHook.Dispose();
-            _hintLocalizationKeyHook.Dispose();
-        }
+        private delegate bool BeatmapCharacteristicFromSerializedNameDelegate(string name, out BeatmapCharacteristic characteristic);
 
         private BeatmapCharacteristic? FindCustomCharacteristic(string serializedName)
         {

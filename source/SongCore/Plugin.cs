@@ -6,6 +6,7 @@ using IPA.Loader;
 using IPA.Logging;
 using IPA.Utilities;
 using SiraUtil.Zenject;
+using SongCore.Hooks;
 using SongCore.Installers;
 using SongCore.UI;
 
@@ -15,6 +16,7 @@ namespace SongCore
     public class Plugin
     {
         private readonly PluginMetadata _metadata;
+        private readonly CustomCharacteristicHooks _customCharacteristicHooks;
 
         internal static Logger Log { get; private set; } = null!;
 
@@ -26,6 +28,7 @@ namespace SongCore
 
             Log = logger;
             _metadata = metadata;
+            _customCharacteristicHooks = new CustomCharacteristicHooks();
 
             zenjector.UseLogger(logger);
             zenjector.Install<AppInstaller>(Location.App, Config.GetConfigFor(nameof(SongCore) + Path.DirectorySeparatorChar + nameof(SongCore)).Generated<PluginConfig>());
