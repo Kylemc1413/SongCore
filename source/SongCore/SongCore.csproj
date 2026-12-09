@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <Import Project="SongCore.csproj.user" Condition="Exists('SongCore.csproj.user')" />
+  <Import Project="$(MsBuildProjectFullPath).user" />
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
