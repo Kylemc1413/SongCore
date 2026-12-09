@@ -13,29 +13,23 @@ namespace SongCore.Hooks
     /// </summary>
     internal sealed class CustomCharacteristicHooks
     {
-        private readonly Hook _getBeatmapCharacteristicBySerializedNameHook;
-        private readonly Hook _getBeatmapCharacteristicIconHook;
-        private readonly Hook _serializedNameHook;
-        private readonly Hook _beatmapCharacteristicFromSerializedNameHook;
-        private readonly Hook _compoundIdPartNameHook;
-        private readonly Hook _sortingOrderHook;
-        private readonly Hook _containsRotationEventsHook;
-        private readonly Hook _requires360MovementHook;
-        private readonly Hook _nameLocalizationKeyHook;
-        private readonly Hook _hintLocalizationKeyHook;
+        private readonly IDetour[] _hooks;
 
         public CustomCharacteristicHooks()
         {
-            _getBeatmapCharacteristicBySerializedNameHook = new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicBySerializedName))!, GetCustomCharacteristic, true);
-            _getBeatmapCharacteristicIconHook = new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicIcon))!, GetCustomCharacteristicIcon, true);
-            _serializedNameHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.SerializedName), [typeof(BeatmapCharacteristic)])!, GetCustomCharacteristicSerializedName, true);
-            _beatmapCharacteristicFromSerializedNameHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.BeatmapCharacteristicFromSerializedName))!, GetCustomCharacteristicFromSerializedName, true);
-            _compoundIdPartNameHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.CompoundIdPartName))!, GetCustomCharacteristicCompoundIdPartName, true);
-            _sortingOrderHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.SortingOrder))!, GetCustomCharacteristicSortingOrder, true);
-            _containsRotationEventsHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.ContainsRotationEvents))!, GetCustomCharacteristicContainsRotationEvents, true);
-            _requires360MovementHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.Requires360Movement))!, GetCustomCharacteristicRequires360Movement, true);
-            _nameLocalizationKeyHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.NameLocalizationKey))!, GetCustomCharacteristicNameLocalizationKey, true);
-            _hintLocalizationKeyHook = new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.HintLocalizationKey))!, GetCustomCharacteristicHintLocalizationKey, true);
+            _hooks =
+            [
+                new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicBySerializedName))!, GetCustomCharacteristic, true),
+                new Hook(typeof(BeatmapCharacteristicCollection).GetMethod(nameof(BeatmapCharacteristicCollection.GetBeatmapCharacteristicIcon))!, GetCustomCharacteristicIcon, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.SerializedName), [typeof(BeatmapCharacteristic)])!, GetCustomCharacteristicSerializedName, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.BeatmapCharacteristicFromSerializedName))!, GetCustomCharacteristicFromSerializedName, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.CompoundIdPartName))!, GetCustomCharacteristicCompoundIdPartName, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.SortingOrder))!, GetCustomCharacteristicSortingOrder, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.ContainsRotationEvents))!, GetCustomCharacteristicContainsRotationEvents, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.Requires360Movement))!, GetCustomCharacteristicRequires360Movement, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.NameLocalizationKey))!, GetCustomCharacteristicNameLocalizationKey, true),
+                new Hook(typeof(BeatmapCharacteristicExtensions).GetMethod(nameof(BeatmapCharacteristicExtensions.HintLocalizationKey))!, GetCustomCharacteristicHintLocalizationKey, true),
+            ];
         }
 
         private delegate bool BeatmapCharacteristicFromSerializedNameDelegate(string name, out BeatmapCharacteristic characteristic);

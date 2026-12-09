@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using MonoMod.RuntimeDetour;
 using SongCore.Utilities;
@@ -10,8 +11,7 @@ namespace SongCore.Hooks
     {
         private readonly BeatmapKey _beatmapKey;
 
-        private Hook? _rotationNoteSpawnLinesHook;
-        private Hook? _oneSaberHook;
+        private readonly List<IDetour> _hooks = [];
         private bool _showRotationNoteSpawnLines;
         private bool _oneSaber;
 
@@ -32,20 +32,22 @@ namespace SongCore.Hooks
             if (difficultyData._showRotationNoteSpawnLines != null)
             {
                 _showRotationNoteSpawnLines = (bool)difficultyData._showRotationNoteSpawnLines;
-                _rotationNoteSpawnLinesHook = new Hook(typeof(BeatLineManager).GetMethod(nameof(BeatLineManager.HandleNoteWasSpawned), BindingFlags.Instance | BindingFlags.NonPublic)!, ShowOrHideRotationNoteSpawnLines, true);
+                _hooks.Add(new Hook(typeof(BeatLineManager).GetMethod(nameof(BeatLineManager.HandleNoteWasSpawned), BindingFlags.Instance | BindingFlags.NonPublic)!, ShowOrHideRotationNoteSpawnLines, true));
             }
 
             if (difficultyData._oneSaber != null)
             {
                 _oneSaber = difficultyData._oneSaber.Value;
-                _oneSaberHook = new Hook(typeof(SaberManager).GetMethod(nameof(SaberManager.Start), BindingFlags.Instance | BindingFlags.NonPublic)!, ForceOneSaber, true);
+                _hooks.Add(new Hook(typeof(SaberManager).GetMethod(nameof(SaberManager.Start), BindingFlags.Instance | BindingFlags.NonPublic)!, ForceOneSaber, true));
             }
         }
 
         public void Dispose()
         {
-            _rotationNoteSpawnLinesHook?.Dispose();
-            _oneSaberHook?.Dispose();
+            foreach (var hook in _hooks)
+            {
+                hook.Dispose();
+            }
         }
 
         private void ShowOrHideRotationNoteSpawnLines(Action<BeatLineManager, NoteController> original, BeatLineManager instance, NoteController noteController)

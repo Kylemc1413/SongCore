@@ -40,11 +40,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
         private readonly BeatmapLevelCache _beatmapLevelCache;
         private readonly EventProxyHooks _eventProxyHooks;
 
-        private Hook _readAllTextFromPathAsyncHook = null!;
-        private Hook _replaceDidSelectLevelEventHook = null!;
-        private Hook _replaceDidChangeContentEventHook = null!;
-        private Hook _createbeatmapKeyHook = null!;
-        private Hook _loadBeatmapDataAsyncHook = null!;
+        private IDetour[] _hooks = null!;
         private CancellationToken _cancellationToken;
 
         private BeatmapDataCacheHooks(CustomLevelLoader customLevelLoader, BeatmapLevelsModel beatmapLevelsModel, BeatmapLevelsEntitlementModel beatmapLevelsEntitlementModel, BeatmapDataLoader beatmapDataLoader, BeatmapLevelCache beatmapLevelCache, EventProxyHooks eventProxyHooks)
@@ -59,20 +55,22 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
         public void Initialize()
         {
-            _readAllTextFromPathAsyncHook = new Hook(typeof(BeatmapLevelDataUtils).GetMethod(nameof(BeatmapLevelDataUtils.ReadAllTextFromPathAsync))!, LogReadAllTextFromPathAsync, true);
-            _replaceDidSelectLevelEventHook = new Hook(typeof(LevelCollectionViewController).GetMethod(nameof(LevelCollectionViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidSelectLevelEvent, true);
-            _replaceDidChangeContentEventHook = new Hook(typeof(StandardLevelDetailViewController).GetMethod(nameof(StandardLevelDetailViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidChangeContentEvent, true);
-            _createbeatmapKeyHook = new Hook(typeof(StandardLevelDetailView).GetMethod(nameof(StandardLevelDetailView.CreateBeatmapKey), BindingFlags.Instance | BindingFlags.NonPublic)!, SetBeatmapLevelCacheBeatmapKey, true);
-            _loadBeatmapDataAsyncHook = new Hook(typeof(BeatmapDataLoader).GetMethod(nameof(BeatmapDataLoader.LoadBeatmapDataAsync))!, LoadBeatmapDataWithCacheAsync, true);
+            _hooks =
+            [
+                new Hook(typeof(BeatmapLevelDataUtils).GetMethod(nameof(BeatmapLevelDataUtils.ReadAllTextFromPathAsync))!, LogReadAllTextFromPathAsync, true),
+                new Hook(typeof(LevelCollectionViewController).GetMethod(nameof(LevelCollectionViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidSelectLevelEvent, true),
+                new Hook(typeof(StandardLevelDetailViewController).GetMethod(nameof(StandardLevelDetailViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidChangeContentEvent, true),
+                new Hook(typeof(StandardLevelDetailView).GetMethod(nameof(StandardLevelDetailView.CreateBeatmapKey), BindingFlags.Instance | BindingFlags.NonPublic)!, SetBeatmapLevelCacheBeatmapKey, true),
+                new Hook(typeof(BeatmapDataLoader).GetMethod(nameof(BeatmapDataLoader.LoadBeatmapDataAsync))!, LoadBeatmapDataWithCacheAsync, true),
+            ];
         }
 
         public void Dispose()
         {
-            _readAllTextFromPathAsyncHook.Dispose();
-            _replaceDidSelectLevelEventHook.Dispose();
-            _replaceDidChangeContentEventHook.Dispose();
-            _createbeatmapKeyHook.Dispose();
-            _loadBeatmapDataAsyncHook.Dispose();
+            foreach (var hook in _hooks)
+            {
+                hook.Dispose();
+            }
         }
 
         private async Task<IBeatmapLevelData?> InitializeBeatmapLevelCacheAsync(BeatmapLevel beatmapLevel, CancellationToken cancellationToken)

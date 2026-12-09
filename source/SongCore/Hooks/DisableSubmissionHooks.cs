@@ -10,8 +10,7 @@ namespace SongCore.Hooks
     {
         private readonly Submission _submission;
 
-        private Hook _autoplayHook = null!;
-        private Hook _playbackHook = null!;
+        private IDetour[] _hooks = null!;
 
         private Ticket? _ticket;
 
@@ -22,14 +21,19 @@ namespace SongCore.Hooks
 
         public void Initialize()
         {
-            _autoplayHook = new Hook(typeof(RecPlayBehaviour).GetMethod(nameof(RecPlayBehaviour.Play), BindingFlags.Instance | BindingFlags.NonPublic)!, AutoplayCheck, true);
-            _playbackHook = new Hook(typeof(ObjectsMovementRecorder).GetMethod(nameof(ObjectsMovementRecorder.Init), BindingFlags.Instance | BindingFlags.Public)!, PlaybackCheck, true);
+            _hooks =
+            [
+                new Hook(typeof(RecPlayBehaviour).GetMethod(nameof(RecPlayBehaviour.Play), BindingFlags.Instance | BindingFlags.NonPublic)!, AutoplayCheck, true),
+                new Hook(typeof(ObjectsMovementRecorder).GetMethod(nameof(ObjectsMovementRecorder.Init), BindingFlags.Instance | BindingFlags.Public)!, PlaybackCheck, true),
+            ];
         }
 
         public void Dispose()
         {
-            _autoplayHook.Dispose();
-            _playbackHook.Dispose();
+            foreach (var hook in _hooks)
+            {
+                hook.Dispose();
+            }
         }
 
         private void AutoplayCheck(Action<RecPlayBehaviour> original, RecPlayBehaviour instance)
