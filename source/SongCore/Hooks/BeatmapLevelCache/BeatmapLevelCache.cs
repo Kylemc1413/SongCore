@@ -53,22 +53,15 @@ namespace SongCore.Hooks.BeatmapLevelCache
             await BeatmapKeyTaskCompletionSource!.Task;
         }
 
-        public bool LevelMatches(IBeatmapLevelData beatmapLevelData)
+        public bool Matches(IBeatmapLevelData beatmapLevelData, BeatmapKey beatmapKey, BeatmapDataType beatmapDataType)
         {
-            return beatmapLevelData == BeatmapLevelData;
+            Assert.That(UnityGame.OnMainThread, "This method must be called on the main thread.");
+            return LevelMatches(beatmapLevelData) && (beatmapDataType == BeatmapDataType.Audio || DifficultyMatches(beatmapKey));
         }
 
         public bool DifficultyMatches(BeatmapKey beatmapKey)
         {
             return beatmapKey.IsValid() && beatmapKey == BeatmapKey;
-        }
-
-        public void InvalidateLevel()
-        {
-            BeatmapLevelData = null;
-            _jsonData[0] = null;
-            _jsonTasks[0] = null;
-            InvalidateDifficulty();
         }
 
         public void InvalidateDifficulty()
@@ -77,34 +70,46 @@ namespace SongCore.Hooks.BeatmapLevelCache
             BeatmapDataRequest = null;
             BeatmapDataLoadingTask = null;
 
-            Array.Clear(_jsonData, 1, _jsonData.Length - 1);
-            Array.Clear(_jsonTasks, 1, _jsonTasks.Length - 1);
+            Array.Clear(_jsonData, 1, BeatmapDataTypeCount - 1);
+            Array.Clear(_jsonTasks, 1, BeatmapDataTypeCount - 1);
         }
 
         public string? GetJsonData(IBeatmapLevelData beatmapLevelData, BeatmapKey beatmapKey, BeatmapDataType beatmapDataType, Func<string?> original)
         {
-            if (TryGetCachedJsonData(beatmapLevelData, beatmapKey, beatmapDataType, out var data))
+            if (!Matches(beatmapLevelData, beatmapKey, beatmapDataType))
+            {
+                using (IOBlacklistHook.Bypass())
+                {
+                    return original();
+                }
+            }
+
+            if (TryGetCachedJsonData(beatmapDataType, out var data))
             {
                 return data;
             }
 
-            IOBlacklistHook.AllowIO.Value = true;
-            try
+            using (IOBlacklistHook.Bypass())
             {
                 data = original();
-                CacheJsonData(beatmapDataType, data);
+            }
 
-                return data;
-            }
-            finally
-            {
-                IOBlacklistHook.AllowIO.Value = false;
-            }
+            CacheJsonData(beatmapDataType, data);
+
+            return data;
         }
 
         public async Task<string?> GetJsonDataAsync(IBeatmapLevelData beatmapLevelData, BeatmapKey beatmapKey, BeatmapDataType beatmapDataType, Func<Task<string?>> original)
         {
-            if (TryGetCachedJsonData(beatmapLevelData, beatmapKey, beatmapDataType, out var data))
+            if (!Matches(beatmapLevelData, beatmapKey, beatmapDataType))
+            {
+                using (IOBlacklistHook.Bypass())
+                {
+                    return await original();
+                }
+            }
+
+            if (TryGetCachedJsonData(beatmapDataType, out var data))
             {
                 return data;
             }
@@ -120,10 +125,13 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
             Task<string?>? originalTask = null;
 
-            IOBlacklistHook.AllowIO.Value = true;
             try
             {
-                originalTask = original();
+                using (IOBlacklistHook.Bypass())
+                {
+                    originalTask = original();
+                }
+
                 _jsonTasks[idx] = originalTask;
                 data = await originalTask;
 
@@ -136,8 +144,6 @@ namespace SongCore.Hooks.BeatmapLevelCache
             }
             finally
             {
-                IOBlacklistHook.AllowIO.Value = false;
-
                 if (originalTask != null && originalTask == _jsonTasks[idx])
                 {
                     _jsonTasks[idx] = null;
@@ -145,19 +151,27 @@ namespace SongCore.Hooks.BeatmapLevelCache
             }
         }
 
-        private bool TryGetCachedJsonData(IBeatmapLevelData beatmapLevelData, BeatmapKey beatmapKey, BeatmapDataType beatmapDataType, out string? value)
+        private bool LevelMatches(IBeatmapLevelData beatmapLevelData)
         {
-            Assert.That(UnityGame.OnMainThread, "This method must be called on the main thread.");
+            return beatmapLevelData == BeatmapLevelData;
+        }
 
-            if (LevelMatches(beatmapLevelData) && (beatmapDataType == BeatmapDataType.Audio || DifficultyMatches(beatmapKey)))
+        private void InvalidateLevel()
+        {
+            BeatmapLevelData = null;
+            _jsonData[0] = null;
+            _jsonTasks[0] = null;
+            InvalidateDifficulty();
+        }
+
+        private bool TryGetCachedJsonData(BeatmapDataType beatmapDataType, out string? value)
+        {
+            var cachedData = _jsonData[(int)beatmapDataType];
+            if (cachedData != null)
             {
-                var cachedData = _jsonData[(int)beatmapDataType];
-                if (cachedData != null)
-                {
-                    Plugin.Log.Debug($"Returning {beatmapDataType} JSON data from cache");
-                    value = cachedData;
-                    return true;
-                }
+                Plugin.Log.Debug($"Returning {beatmapDataType} JSON data from cache");
+                value = cachedData;
+                return true;
             }
 
             value = null;

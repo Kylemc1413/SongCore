@@ -864,14 +864,14 @@ namespace SongCore
 
             if (!string.IsNullOrEmpty(loadedSaveData.beatmapLevelSaveData?.audio.audioDataFilename))
             {
-                IOBlacklistHook.BlacklistedFiles.TryAdd(Path.GetFullPath(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, loadedSaveData.beatmapLevelSaveData!.audio.audioDataFilename)), reason);
+                IOBlacklistHook.Blacklist(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, loadedSaveData.beatmapLevelSaveData!.audio.audioDataFilename), reason);
             }
 
             foreach (var difficultyBeatmap in loadedSaveData.standardLevelInfoSaveData?.difficultyBeatmapSets.SelectMany(x => x.difficultyBeatmaps) ?? [])
             {
                 if (!string.IsNullOrEmpty(difficultyBeatmap.beatmapFilename))
                 {
-                    IOBlacklistHook.BlacklistedFiles.TryAdd(Path.GetFullPath(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.beatmapFilename)), reason);
+                    IOBlacklistHook.Blacklist(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.beatmapFilename), reason);
                 }
             }
 
@@ -879,12 +879,12 @@ namespace SongCore
             {
                 if (!string.IsNullOrEmpty(difficultyBeatmap.beatmapDataFilename))
                 {
-                    IOBlacklistHook.BlacklistedFiles.TryAdd(Path.GetFullPath(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.beatmapDataFilename)), reason);
+                    IOBlacklistHook.Blacklist(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.beatmapDataFilename), reason);
                 }
 
                 if (!string.IsNullOrEmpty(difficultyBeatmap.lightshowDataFilename))
                 {
-                    IOBlacklistHook.BlacklistedFiles.TryAdd(Path.GetFullPath(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.lightshowDataFilename)), reason);
+                    IOBlacklistHook.Blacklist(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, difficultyBeatmap.lightshowDataFilename), reason);
                 }
             }
         }
@@ -1051,14 +1051,9 @@ namespace SongCore
             var directoryInfo = new DirectoryInfo(customLevelPath);
             string json;
 
-            IOBlacklistHook.AllowIO.Value = true;
-            try
+            using (IOBlacklistHook.Bypass())
             {
                 json = File.ReadAllText(infoFilePath);
-            }
-            finally
-            {
-                IOBlacklistHook.AllowIO.Value = false;
             }
 
             var version = BeatmapSaveDataHelpers.GetVersion(json);
@@ -1150,7 +1145,6 @@ namespace SongCore
 
                 if (length == 0)
                 {
-                    IOBlacklistHook.AllowIO.Value = true;
                     try
                     {
                         if (loadedSaveData.standardLevelInfoSaveData != null)
@@ -1162,13 +1156,9 @@ namespace SongCore
                             length = GetLengthFromOgg(Path.Combine(loadedSaveData.customLevelFolderInfo.folderPath, loadedSaveData.beatmapLevelSaveData.audio.songFilename));
                         }
                     }
-                    catch (Exception)
+                    catch
                     {
                         length = -1;
-                    }
-                    finally
-                    {
-                        IOBlacklistHook.AllowIO.Value = false;
                     }
 
                     if (length <= 1)
@@ -1225,14 +1215,9 @@ namespace SongCore
                 var beatmapKey = level.GetBeatmapKeys().Last();
                 string? json;
 
-                IOBlacklistHook.AllowIO.Value = true;
-                try
+                using (IOBlacklistHook.Bypass())
                 {
                     json = OriginalMethods.FileSystemBeatmapLevelData.GetBeatmapString(fileSystemBeatmapLevelData, beatmapKey);
-                }
-                finally
-                {
-                    IOBlacklistHook.AllowIO.Value = false;
                 }
 
                 var beatmapSaveData = JsonUtility.FromJson<BeatmapSaveDataVersion3.BeatmapSaveData>(json);
@@ -1257,16 +1242,11 @@ namespace SongCore
                 string? lightShowJson;
                 string? audioJson;
 
-                IOBlacklistHook.AllowIO.Value = true;
-                try
+                using (IOBlacklistHook.Bypass())
                 {
                     audioJson = OriginalMethods.FileSystemBeatmapLevelData.GetAudioDataString(fileSystemBeatmapLevelData);
                     beatmapJson = OriginalMethods.FileSystemBeatmapLevelData.GetBeatmapString(fileSystemBeatmapLevelData, beatmapKey);
                     lightShowJson = OriginalMethods.FileSystemBeatmapLevelData.GetLightshowString(fileSystemBeatmapLevelData, beatmapKey);
-                }
-                finally
-                {
-                    IOBlacklistHook.AllowIO.Value = false;
                 }
 
                 var beatmapSaveData = JsonUtility.FromJson<BeatmapSaveData>(beatmapJson);

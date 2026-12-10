@@ -17,10 +17,21 @@ namespace SongCore.Hooks.BeatmapLevelCache
     /// </summary>
     internal class IOBlacklistHook : IInitializable, IDisposable
     {
+        private static readonly ConcurrentDictionary<string, string> BlacklistedFiles = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly AsyncLocal<bool> AllowIO = new();
+
         private Hook _ctorHook = null!;
 
-        public static ConcurrentDictionary<string, string> BlacklistedFiles { get; } = [];
-        public static AsyncLocal<bool> AllowIO { get; } = new();
+        public static void Blacklist(string filePath, string reason)
+        {
+            BlacklistedFiles.TryAdd(Path.GetFullPath(filePath), reason);
+        }
+
+        public static BypassScope Bypass()
+        {
+            AllowIO.Value = true;
+            return default;
+        }
 
         public void Initialize()
         {
@@ -34,7 +45,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
         private void CtorHook(Action<FileStream, string, FileMode, FileAccess, FileShare, int, bool, FileOptions> original, FileStream instance, string path, FileMode mode, FileAccess access, FileShare share, int bufferSize, bool anonymous, FileOptions options)
         {
-            if (!string.IsNullOrEmpty(path))
+            if ((access & FileAccess.Read) != 0 && !string.IsNullOrEmpty(path))
             {
                 AssertFileNotBlacklisted(path);
             }
@@ -59,6 +70,14 @@ namespace SongCore.Hooks.BeatmapLevelCache
                 // Ensure we don't get silenced by try-catch blocks.
                 Plugin.Log.Error(ex.ToString());
                 throw;
+            }
+        }
+
+        public readonly struct BypassScope : IDisposable
+        {
+            public void Dispose()
+            {
+                AllowIO.Value = false;
             }
         }
     }

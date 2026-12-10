@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
 using System.Threading.Tasks;
 using BeatmapLevelSaveDataVersion4;
 using BGLib.JsonExtension;
@@ -14,7 +13,7 @@ using SongCore.Hooks.BeatmapLevelCache;
 
 namespace SongCore.Utilities
 {
-    public class Hashing
+    public static class Hashing
     {
         internal static ConcurrentDictionary<string, SongHashData> cachedSongHashData = new ConcurrentDictionary<string, SongHashData>();
         internal static ConcurrentDictionary<string, AudioCacheData> cachedAudioData = new ConcurrentDictionary<string, AudioCacheData>();
@@ -178,19 +177,17 @@ namespace SongCore.Utilities
                 .Where(File.Exists)
                 .Prepend(infoPath);
 
-            IOBlacklistHook.AllowIO.Value = true;
-            try
-            {
-                var hash = CreateSha1FromLevelFiles(files);
-                TryGetRelativePath(customLevelFolderInfo.folderPath, out var relativePath);
-                cachedSongHashData[relativePath] = new SongHashData(directoryHash, hash);
+            string hash;
 
-                return hash;
-            }
-            finally
+            using (IOBlacklistHook.Bypass())
             {
-                IOBlacklistHook.AllowIO.Value = false;
+                hash = CreateSha1FromLevelFiles(files);
             }
+
+            TryGetRelativePath(customLevelFolderInfo.folderPath, out var relativePath);
+            cachedSongHashData[relativePath] = new SongHashData(directoryHash, hash);
+
+            return hash;
         }
 
         public static string ComputeCustomLevelHash(CustomLevelFolderInfo customLevelFolderInfo, BeatmapLevelSaveData beatmapLevelSaveData)
@@ -208,19 +205,17 @@ namespace SongCore.Utilities
                 Path.Combine(customLevelFolderInfo.folderPath, difficultyBeatmap.lightshowDataFilename)
             }).Prepend(audioDataPath).Where(File.Exists).Prepend(infoPath);
 
-            IOBlacklistHook.AllowIO.Value = true;
-            try
-            {
-                var hash = CreateSha1FromLevelFiles(files);
-                TryGetRelativePath(customLevelFolderInfo.folderPath, out var relativePath);
-                cachedSongHashData[relativePath] = new SongHashData(directoryHash, hash);
+            string hash;
 
-                return hash;
-            }
-            finally
+            using (IOBlacklistHook.Bypass())
             {
-                IOBlacklistHook.AllowIO.Value = false;
+                hash = CreateSha1FromLevelFiles(files);
             }
+
+            TryGetRelativePath(customLevelFolderInfo.folderPath, out var relativePath);
+            cachedSongHashData[relativePath] = new SongHashData(directoryHash, hash);
+
+            return hash;
         }
 
         public static string GetAbsolutePath(string path)
@@ -302,7 +297,7 @@ namespace SongCore.Utilities
                 foreach (var file in files)
                 {
                     // Large reads go directly into our buffer, so the internal buffer size is irrelevant.
-                    using var fileStream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
+                    using var fileStream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
 
                     int bytesRead;
                     while ((bytesRead = fileStream.Read(buffer, 0, buffer.Length)) > 0)

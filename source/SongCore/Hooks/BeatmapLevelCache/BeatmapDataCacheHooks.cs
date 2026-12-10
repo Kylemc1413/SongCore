@@ -259,9 +259,9 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
             var request = new BeatmapDataRequest(beatmapLevelData, beatmapKey, startBpm, loadingForDesignatedEnvironment, targetEnvironmentInfo, originalEnvironmentInfo, beatmapLevelDataVersion, gameplayModifiers, playerSpecificSettings);
 
-            if (!_beatmapLevelCache.LevelMatches(beatmapLevelData))
+            if (!_beatmapLevelCache.Matches(beatmapLevelData, beatmapKey, BeatmapDataType.Beatmap))
             {
-                Plugin.Log.Debug("Level data changed, returning original method");
+                Plugin.Log.Debug("Level or difficulty data changed, returning original method");
                 return original(instance, beatmapLevelData, beatmapKey, startBpm, loadingForDesignatedEnvironment, targetEnvironmentInfo, originalEnvironmentInfo, beatmapLevelDataVersion, gameplayModifiers, playerSpecificSettings);
             }
 
