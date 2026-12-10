@@ -35,7 +35,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
         public async Task WaitUntilReadyAsync(CancellationToken cancellationToken)
         {
-            Plugin.Log.Debug("Waiting for beatmap level cache to be ready");
+            Plugin.Log.Debug("Delaying mod event handlers until beatmap level cache is ready");
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -80,6 +80,8 @@ namespace SongCore.Hooks.BeatmapLevelCache
         {
             if (!Matches(beatmapLevelData, beatmapKey, beatmapDataType))
             {
+                Plugin.Log.Debug($"Bypassing cache for {beatmapDataType} JSON data of unselected difficulty {beatmapKey}");
+
                 using (IOBlacklistHook.Bypass())
                 {
                     return original();
@@ -96,7 +98,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
                 data = original();
             }
 
-            CacheJsonData(beatmapDataType, data);
+            CacheJsonData(beatmapDataType, beatmapKey, data);
 
             return data;
         }
@@ -105,6 +107,8 @@ namespace SongCore.Hooks.BeatmapLevelCache
         {
             if (!Matches(beatmapLevelData, beatmapKey, beatmapDataType))
             {
+                Plugin.Log.Debug($"Bypassing cache for {beatmapDataType} JSON data of unselected difficulty {beatmapKey}");
+
                 using (IOBlacklistHook.Bypass())
                 {
                     return await original();
@@ -121,7 +125,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
             var cachedTask = _jsonTasks[idx];
             if (cachedTask != null)
             {
-                Plugin.Log.Debug($"Returning {beatmapDataType} JSON task from cache");
+                Plugin.Log.Debug($"Reusing {beatmapDataType} JSON data task, as read is already in progress");
                 return await cachedTask;
             }
 
@@ -139,7 +143,11 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
                 if (originalTask == _jsonTasks[idx])
                 {
-                    CacheJsonData(beatmapDataType, data);
+                    CacheJsonData(beatmapDataType, beatmapKey, data);
+                }
+                else
+                {
+                    Plugin.Log.Debug($"Not caching {beatmapDataType} JSON data of {beatmapKey}, as selection changed while reading");
                 }
 
                 return data;
@@ -181,9 +189,9 @@ namespace SongCore.Hooks.BeatmapLevelCache
             return false;
         }
 
-        private void CacheJsonData(BeatmapDataType beatmapDataType, string? data)
+        private void CacheJsonData(BeatmapDataType beatmapDataType, BeatmapKey beatmapKey, string? data)
         {
-            Plugin.Log.Debug($"Storing {beatmapDataType} JSON data in cache");
+            Plugin.Log.Debug($"Caching {beatmapDataType} JSON data of {beatmapKey}{(data == null ? " (null)" : string.Empty)}");
             _jsonData[(int)beatmapDataType] = data;
             _hasJsonData[(int)beatmapDataType] = true;
         }

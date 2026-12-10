@@ -57,7 +57,6 @@ namespace SongCore.Hooks.BeatmapLevelCache
         {
             _hooks =
             [
-                new Hook(typeof(BeatmapLevelDataUtils).GetMethod(nameof(BeatmapLevelDataUtils.ReadAllTextFromPathAsync))!, LogReadAllTextFromPathAsync, true),
                 new Hook(typeof(LevelCollectionViewController).GetMethod(nameof(LevelCollectionViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidSelectLevelEvent, true),
                 new Hook(typeof(StandardLevelDetailViewController).GetMethod(nameof(StandardLevelDetailViewController.DidActivate), BindingFlags.Instance | BindingFlags.NonPublic)!, ReplaceDidChangeContentEvent, true),
                 new Hook(typeof(StandardLevelDetailView).GetMethod(nameof(StandardLevelDetailView.CreateBeatmapKey), BindingFlags.Instance | BindingFlags.NonPublic)!, SetBeatmapLevelCacheBeatmapKey, true),
@@ -95,13 +94,13 @@ namespace SongCore.Hooks.BeatmapLevelCache
             }
             catch (OperationCanceledException)
             {
-                Plugin.Log.Debug($"Beatmap level cache initialization was cancelled for {beatmapLevel.levelID}");
+                Plugin.Log.Debug($"Cancelled beatmap level cache initialization for {beatmapLevel.levelID}");
 
                 return null;
             }
             catch (Exception ex)
             {
-                Plugin.Log.Error($"An error occurred during beatmap level cache initialization.\n{ex}");
+                Plugin.Log.Error($"Failed to initialize beatmap level cache for {beatmapLevel.levelID}:\n{ex}");
 
                 return null;
             }
@@ -182,12 +181,6 @@ namespace SongCore.Hooks.BeatmapLevelCache
             await InvokeEventAsync(standardLevelDetailViewController, contentType, _eventProxyHooks.StandardLevelDetailViewControllerDidChangeContentDelegate!, _cancellationToken);
         }
 
-        private Task<string?> LogReadAllTextFromPathAsync(Func<string, CancellationToken, Task<string?>> original, string path, CancellationToken cancellationToken)
-        {
-            Plugin.Log.Debug($"ReadAllTextFromPathAsync {_beatmapLevelCache.BeatmapKey.ToString()} {path}");
-            return original(path, cancellationToken);
-        }
-
         private void ReplaceDidSelectLevelEvent(Action<LevelCollectionViewController, bool, bool, bool> original, LevelCollectionViewController instance, bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
         {
             if (!firstActivation)
@@ -228,7 +221,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
         private async void SetBeatmapLevelCacheBeatmapKeyAsync(BeatmapKey beatmapKey)
         {
-            Plugin.Log.Debug("Attempting to set beatmap level cache beatmap key");
+            Plugin.Log.Debug($"Waiting for level data before caching difficulty {beatmapKey}");
 
             var tcs = _beatmapLevelCache.BeatmapKeyTaskCompletionSource!;
             var beatmapLevelData = await _beatmapLevelCache.BeatmapLevelDataLoadingTask!;
@@ -236,6 +229,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
             // Task errored, faulted or canceled.
             if (beatmapLevelData == null)
             {
+                Plugin.Log.Debug($"Ignoring difficulty {beatmapKey}, as its level data failed to load or was cancelled");
                 tcs.SetResult(false);
                 return;
             }
@@ -244,10 +238,14 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
             if (!_beatmapLevelCache.DifficultyMatches(beatmapKey))
             {
-                Plugin.Log.Debug($"Setting beatmap level cache beatmap key to {beatmapKey}");
+                Plugin.Log.Debug($"Selected difficulty changed: {beatmapKey}");
 
                 _beatmapLevelCache.InvalidateDifficulty();
                 _beatmapLevelCache.BeatmapKey = beatmapKey;
+            }
+            else
+            {
+                Plugin.Log.Debug($"Selected difficulty unchanged: {beatmapKey}");
             }
 
             tcs.TrySetResult(true);
@@ -261,17 +259,17 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
             if (!_beatmapLevelCache.Matches(beatmapLevelData, beatmapKey, BeatmapDataType.Beatmap))
             {
-                Plugin.Log.Debug("Level or difficulty data changed, returning original method");
+                Plugin.Log.Debug($"Bypassing cache for beatmap data of unselected difficulty {beatmapKey}");
                 return original(instance, beatmapLevelData, beatmapKey, startBpm, loadingForDesignatedEnvironment, targetEnvironmentInfo, originalEnvironmentInfo, beatmapLevelDataVersion, gameplayModifiers, playerSpecificSettings);
             }
 
             if (_beatmapLevelCache.BeatmapDataRequest?.Equals(request) == true)
             {
-                Plugin.Log.Debug("Returning stored beatmap data task");
+                Plugin.Log.Debug("Reusing beatmap data task, as request is identical");
                 return _beatmapLevelCache.BeatmapDataLoadingTask!;
             }
 
-            Plugin.Log.Debug("Starting new beatmap data request");
+            Plugin.Log.Debug("Starting beatmap data request");
 
             _beatmapLevelCache.BeatmapDataRequest = request;
             return _beatmapLevelCache.BeatmapDataLoadingTask = request.Start(original, _beatmapDataLoader);
