@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using IPA.Utilities;
 using ModestTree;
 using MonoMod.RuntimeDetour;
 using SongCore.Utilities;
@@ -253,8 +252,6 @@ namespace SongCore.Hooks.BeatmapLevelCache
 
         private Task<IReadonlyBeatmapData?> LoadBeatmapDataWithCacheAsync(Func<BeatmapDataLoader, IBeatmapLevelData, BeatmapKey, float, bool, IEnvironmentInfo?, IEnvironmentInfo?, BeatmapLevelDataVersion, GameplayModifiers?, PlayerSpecificSettings?, Task<IReadonlyBeatmapData?>> original, BeatmapDataLoader instance, IBeatmapLevelData beatmapLevelData, BeatmapKey beatmapKey, float startBpm, bool loadingForDesignatedEnvironment, IEnvironmentInfo? targetEnvironmentInfo, IEnvironmentInfo? originalEnvironmentInfo, BeatmapLevelDataVersion beatmapLevelDataVersion, GameplayModifiers? gameplayModifiers, PlayerSpecificSettings? playerSpecificSettings)
         {
-            Assert.That(UnityGame.OnMainThread, "This method must be called on the main thread.");
-
             var request = new BeatmapDataRequest(beatmapLevelData, beatmapKey, startBpm, loadingForDesignatedEnvironment, targetEnvironmentInfo, originalEnvironmentInfo, beatmapLevelDataVersion, gameplayModifiers, playerSpecificSettings);
 
             if (!_beatmapLevelCache.Matches(beatmapLevelData, beatmapKey, BeatmapDataType.Beatmap))
@@ -272,7 +269,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
             Plugin.Log.Debug("Starting beatmap data request");
 
             _beatmapLevelCache.BeatmapDataRequest = request;
-            return _beatmapLevelCache.BeatmapDataLoadingTask = request.Start(original, _beatmapDataLoader);
+            return _beatmapLevelCache.BeatmapDataLoadingTask = original(_beatmapDataLoader, beatmapLevelData, beatmapKey, startBpm, loadingForDesignatedEnvironment, targetEnvironmentInfo, originalEnvironmentInfo, beatmapLevelDataVersion, gameplayModifiers, playerSpecificSettings);
         }
     }
 }
