@@ -11,6 +11,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
         private static readonly int BeatmapDataTypeCount = Enum.GetValues(typeof(BeatmapDataType)).Length;
 
         private readonly string?[] _jsonData = new string?[BeatmapDataTypeCount];
+        private readonly bool[] _hasJsonData = new bool[BeatmapDataTypeCount];
         private readonly Task<string?>?[] _jsonTasks = new Task<string?>?[BeatmapDataTypeCount];
 
         public CancellationTokenSource? CancellationTokenSource { get; private set; }
@@ -71,6 +72,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
             BeatmapDataLoadingTask = null;
 
             Array.Clear(_jsonData, 1, BeatmapDataTypeCount - 1);
+            Array.Clear(_hasJsonData, 1, BeatmapDataTypeCount - 1);
             Array.Clear(_jsonTasks, 1, BeatmapDataTypeCount - 1);
         }
 
@@ -160,17 +162,18 @@ namespace SongCore.Hooks.BeatmapLevelCache
         {
             BeatmapLevelData = null;
             _jsonData[0] = null;
+            _hasJsonData[0] = false;
             _jsonTasks[0] = null;
             InvalidateDifficulty();
         }
 
         private bool TryGetCachedJsonData(BeatmapDataType beatmapDataType, out string? value)
         {
-            var cachedData = _jsonData[(int)beatmapDataType];
-            if (cachedData != null)
+            var idx = (int)beatmapDataType;
+            if (_hasJsonData[idx])
             {
                 Plugin.Log.Debug($"Returning {beatmapDataType} JSON data from cache");
-                value = cachedData;
+                value = _jsonData[idx];
                 return true;
             }
 
@@ -182,6 +185,7 @@ namespace SongCore.Hooks.BeatmapLevelCache
         {
             Plugin.Log.Debug($"Storing {beatmapDataType} JSON data in cache");
             _jsonData[(int)beatmapDataType] = data;
+            _hasJsonData[(int)beatmapDataType] = true;
         }
     }
 }
