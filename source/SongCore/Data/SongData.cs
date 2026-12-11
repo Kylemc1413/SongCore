@@ -542,18 +542,17 @@ namespace SongCore.Data
 
         public static MapColor? GetMapColorFromJObject(JObject jObject, string key)
         {
-            if (jObject.TryGetValue(key, out var envColorWhiteBoost))
+            if (jObject[key] is not JObject color)
             {
-                if (envColorWhiteBoost.Children().Count() >= 3)
-                {
-                    return new MapColor(
-                        (float) (envColorWhiteBoost["r"] ?? 0),
-                        (float) (envColorWhiteBoost["g"] ?? 0),
-                        (float) (envColorWhiteBoost["b"] ?? 0),
-                        (float) (envColorWhiteBoost["a"] ?? 1));
-                }
+                return null;
             }
-            return null;
+
+            if ((float?)color["r"] is not { } r || (float?)color["g"] is not { } g || (float?)color["b"] is not { } b)
+            {
+                return null;
+            }
+
+            return new MapColor(r, g, b, (float?)color["a"] ?? 1f);
         }
     }
 }
