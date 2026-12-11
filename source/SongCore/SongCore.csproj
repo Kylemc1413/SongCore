@@ -65,6 +65,7 @@
     <Reference Include="UnityEngine.UI" />
     <Reference Include="UnityEngine.UIModule" />
     <Reference Include="UnityEngine.UnityWebRequestModule" />
+    <Reference Include="UnityEngine.UnityWebRequestTextureModule" />
     <Reference Include="Zenject" Publicize="true" />
     <Reference Include="Zenject-usage" />
   </ItemGroup>
