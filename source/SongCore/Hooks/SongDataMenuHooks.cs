@@ -42,7 +42,7 @@ namespace SongCore.Hooks
             _hooks =
             [
                 new Hook(typeof(LevelCollectionViewController).GetMethod(nameof(LevelCollectionViewController.HandleLevelCollectionTableViewDidSelectLevel), BindingFlags.Instance | BindingFlags.NonPublic)!, HandleDidSelectLevel, true),
-                new Hook(typeof(BeatmapDifficultySegmentedControlController).GetMethod(nameof(BeatmapDifficultySegmentedControlController.SetData))!, LimitTextSize, true),
+                new Hook(typeof(TextSegmentedControl).GetMethod(nameof(TextSegmentedControl.CellForCellNumber))!, LimitTextSize, true),
                 new Hook(typeof(BeatmapDifficultySegmentedControlController).GetMethod(nameof(BeatmapDifficultySegmentedControlController.SetData))!, SetData, true),
                 new Hook(typeof(LevelBar).GetMethod(nameof(LevelBar.SetupData), BindingFlags.Instance | BindingFlags.NonPublic)!, SetupData, true),
                 new Hook(typeof(BeatmapCharacteristicSegmentedControlController).GetMethod(nameof(BeatmapCharacteristicSegmentedControlController.SetData))!, SelectDefaultCharacteristic, true),
@@ -90,33 +90,31 @@ namespace SongCore.Hooks
             original(instance, tableView, level);
         }
 
-        // TODO: Add Hover Hints that shows full text when text is too large?
-        private void LimitTextSize(Action<BeatmapDifficultySegmentedControlController, IEnumerable<BeatmapDifficulty>, BeatmapDifficulty, BeatmapDifficultyMask> original, BeatmapDifficultySegmentedControlController instance, IEnumerable<BeatmapDifficulty> difficultyBeatmaps, BeatmapDifficulty selectedDifficulty, BeatmapDifficultyMask allowedBeatmapDifficultyMask)
+        private SegmentedControlCell LimitTextSize(Func<TextSegmentedControl, int, SegmentedControlCell> original, TextSegmentedControl instance, int cellNumber)
         {
-            original(instance, difficultyBeatmaps, selectedDifficulty, allowedBeatmapDifficultyMask);
+            var result = (TextSegmentedControlCell)original(instance, cellNumber);
 
-            if (_songData == null || !_config.DisplayDiffLabels)
+            if (instance != _standardLevelDetailViewController._standardLevelDetailView._beatmapDifficultySegmentedControlController._difficultySegmentedControl)
             {
-                return;
+                return result;
             }
 
-            for (var i = 0; i < instance._difficultySegmentedControl._texts.Count; i++)
+            result._text.overflowMode = TextOverflowModes.Ellipsis;
+
+            if (result._text.alignment == TextAlignmentOptions.Midline)
             {
-                var cell = (TextSegmentedControlCell)instance._difficultySegmentedControl.cells[i];
-
-                if (cell._text.alignment == TextAlignmentOptions.Midline)
-                {
-                    continue;
-                }
-
-                cell._text.enableAutoSizing = true;
-                cell._text.fontSizeMin = 2.125f;
-                cell._text.fontSizeMax = 3f;
-                cell._text.alignment = TextAlignmentOptions.Midline;
-                cell._text.m_textAlignment = TextAlignmentOptions.Converted; // needed to stop Awake() from resetting alignment
-                cell._text.rectTransform.sizeDelta = new Vector2(0f, 1.2f);
-                cell._text.overflowMode = TextOverflowModes.Ellipsis;
+                return result;
             }
+
+            result._text.enableAutoSizing = true;
+            result._text.fontSizeMin = 1.8187f; // largest size fitting 3 lines in the cell
+            result._text.fontSizeMax = instance._fontSize;
+            result._text.alignment = TextAlignmentOptions.Midline;
+            result._text.m_textAlignment = TextAlignmentOptions.Converted; // needed to stop Awake() from resetting alignment
+            result._text.margin = new Vector4(0.874847f, 0f, 0.070948f, 0f); // keeps italic letters inside the cell at size 3
+            result._text.rectTransform.sizeDelta = Vector2.zero;
+
+            return result;
         }
 
         private void SetData(Action<BeatmapDifficultySegmentedControlController, IEnumerable<BeatmapDifficulty>, BeatmapDifficulty, BeatmapDifficultyMask> original, BeatmapDifficultySegmentedControlController instance, IEnumerable<BeatmapDifficulty> difficultyBeatmaps, BeatmapDifficulty selectedDifficulty, BeatmapDifficultyMask allowedBeatmapDifficultyMask)
