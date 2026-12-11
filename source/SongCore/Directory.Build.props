@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- This file contains project properties used by the build. -->
 <Project>
 
   <PropertyGroup>
-    <BSMTProjectType>BSIPA</BSMTProjectType>
-    <GenerateManifest>true</GenerateManifest>
-    <BaseManifestPath>manifest.json</BaseManifestPath>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)' != 'Release'">
-    <DisableZipRelease>true</DisableZipRelease>
-  </PropertyGroup>
-
-  <!-- Overriding default csproj property values which would otherwise interfere with the manifest regeneration. -->
-  <PropertyGroup>
+    <PackageId>SongCore</PackageId>
+    <Title>SongCore</Title>
     <Authors>Kyle1413</Authors>
     <Version>3.16.0</Version>
+    <GameVersion>1.45.3</GameVersion>
+    <Description>A plugin for handling custom song additions in Beat Saber.</Description>
+    <RepositoryUrl>https://github.com/Kylemc1413/SongCore</RepositoryUrl>
   </PropertyGroup>
+
+  <ItemGroup>
+    <DependsOn Include="BSIPA" Version="^4.3.8" />
+    <DependsOn Include="BeatSaberMarkupLanguage" Version="^1.12.0" />
+    <DependsOn Include="SiraUtil" Version="^3.0.0" />
+  </ItemGroup>
 
 </Project>
