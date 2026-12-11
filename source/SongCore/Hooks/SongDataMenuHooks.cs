@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using HMUI;
-using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using SongCore.Data;
@@ -356,8 +355,8 @@ namespace SongCore.Hooks
         {
             var cursor = new ILCursor(context);
             cursor.GotoNext(MoveType.Before, i => i.MatchCall(out var method) && method.Name == "set_colorScheme");
-            cursor.Emit(OpCodes.Ldarg_0);
-            cursor.Emit(OpCodes.Ldarg_2);
+            cursor.EmitLdarg0();
+            cursor.EmitLdarg2();
             cursor.EmitDelegate(SetOverrideColorScheme);
         }
 

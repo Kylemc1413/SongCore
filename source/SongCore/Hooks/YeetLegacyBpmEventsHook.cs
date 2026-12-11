@@ -1,6 +1,5 @@
 using System;
 using BeatmapSaveDataCommon;
-using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using Zenject;
@@ -28,7 +27,7 @@ namespace SongCore.Hooks
                     i => i.MatchCallvirt(out _),
                     i => i.MatchLdcI4(out var eventType) && eventType == (int)BeatmapEventType.LegacyBpmEventType,
                     i => i.MatchBneUn(out target));
-                cursor.Emit(OpCodes.Br_S, target!);
+                cursor.EmitBr(target!);
             }, true);
         }
 

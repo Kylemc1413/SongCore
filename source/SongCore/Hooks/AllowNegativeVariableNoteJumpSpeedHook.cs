@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using UnityEngine;
@@ -29,8 +28,8 @@ namespace SongCore.Hooks
             {
                 var cursor = new ILCursor(ctx);
                 cursor.RemoveRange(10);
-                cursor.Emit(OpCodes.Ldarg_0);
-                cursor.Emit(OpCodes.Ldarg_1);
+                cursor.EmitLdarg0();
+                cursor.EmitLdarg1();
                 cursor.EmitDelegate(GetNoteJumpMovementSpeed);
             }, true);
         }
