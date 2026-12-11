@@ -22,7 +22,6 @@ namespace SongCore.Installers
             Container.BindInterfacesTo<InternalRestartHook>().AsSingle();
             Container.BindInterfacesTo<BindBeatmapLevelHook>().AsSingle();
             Container.BindInterfacesTo<YeetLegacyBpmEventsHook>().AsSingle();
-            Container.BindInterfacesTo<StandardLevelDetailViewControllerHook>().AsSingle();
             Container.BindInterfacesTo<RemoveDownloadIconHook>().AsSingle();
             Container.BindInterfacesTo<RefreshAfterEditorHook>().AsSingle();
             Container.BindInterfacesTo<LoadingHooks>().AsSingle();
