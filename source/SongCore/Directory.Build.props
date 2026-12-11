@@ -5,7 +5,7 @@
     <PackageId>SongCore</PackageId>
     <Title>SongCore</Title>
     <Authors>Kyle1413</Authors>
-    <Version>3.16.0</Version>
+    <Version>3.17.0</Version>
     <GameVersion>1.46.0</GameVersion>
     <Description>A plugin for handling custom song additions in Beat Saber.</Description>
     <RepositoryUrl>https://github.com/Kylemc1413/SongCore</RepositoryUrl>
